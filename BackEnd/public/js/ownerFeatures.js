@@ -27,6 +27,8 @@ const unsubscribers = [];
 let root = null;
 let view = "";
 let filters = { date: "", status: "all" };
+let managerActivityPage = 1;
+const MANAGER_ACTIVITY_PAGE_SIZE = 10;
 
 const money = (value) =>
   new Intl.NumberFormat("en-PH", {
@@ -560,8 +562,14 @@ function renderManagers() {
       : `<span class="owner-manager-no-actions">No linked login</span>`;
     return `<tr><td>${esc(employeeName(item))}</td><td>${esc(item.email)}</td><td>${esc(item.username || "—")}</td><td>${statusBadge(item.status || "Registered")}</td><td>${actions}</td></tr>`;
   });
+  const activityPageCount = Math.max(
+    1,
+    Math.ceil(alerts.length / MANAGER_ACTIVITY_PAGE_SIZE),
+  );
+  managerActivityPage = Math.min(managerActivityPage, activityPageCount);
+  const activityStart = (managerActivityPage - 1) * MANAGER_ACTIVITY_PAGE_SIZE;
   const alertRows = alerts
-    .slice(0, 20)
+    .slice(activityStart, activityStart + MANAGER_ACTIVITY_PAGE_SIZE)
     .map(
       (item) =>
         `<tr><td>${esc(asDate(item.updatedAt || item.createdAt)?.toLocaleString("en-PH") || "—")}</td><td>${esc(item.title || item.type || "Manager update")}</td><td>${esc(item.message || "—")}</td><td>${statusBadge(item.read ? "Read" : "Unread")}</td></tr>`,
@@ -601,7 +609,7 @@ function renderManagers() {
         <label>Password<div class="owner-manager-password-field"><input name="password" type="password" autocomplete="new-password" placeholder="Create a password" required minlength="6"><button class="owner-manager-password-toggle" type="button" aria-label="Show password" aria-pressed="false"><i class="material-icons" aria-hidden="true">visibility</i></button></div></label>
         <div class="owner-manager-form-actions"><button class="btn account-create-button" type="submit" aria-busy="false"><span class="account-submit-label"><i class="material-icons" aria-hidden="true">add</i>CREATE MANAGER</span><span class="account-submit-progress"><span class="account-loading-spinner" aria-hidden="true"></span>Adding...</span></button></div>
       </form>
-    </section>${tableCard("Manager accounts", ["Manager", "Email", "Username", "Status", "Actions"], managerRows, "No manager accounts were found in employee records.")}${tableCard("Manager activity", ["Updated", "Type", "Details", "Status"], alertRows, "No manager updates found.")}`,
+    </section>${tableCard("Manager accounts", ["Manager", "Email", "Username", "Status", "Actions"], managerRows, "No manager accounts were found in employee records.")}${tableCard("Manager activity", ["Updated", "Type", "Details", "Status"], alertRows, "No manager updates found.")}${alerts.length > MANAGER_ACTIVITY_PAGE_SIZE ? `<nav class="owner-manager-pagination" aria-label="Manager activity pages"><span>Showing ${activityStart + 1}–${Math.min(activityStart + MANAGER_ACTIVITY_PAGE_SIZE, alerts.length)} of ${alerts.length}</span><div><button type="button" data-manager-activity-page="${managerActivityPage - 1}" ${managerActivityPage === 1 ? "disabled" : ""} aria-label="Previous page">‹</button><span>Page ${managerActivityPage} of ${activityPageCount}</span><button type="button" data-manager-activity-page="${managerActivityPage + 1}" ${managerActivityPage === activityPageCount ? "disabled" : ""} aria-label="Next page">›</button></div></nav>` : ""}`,
   );
   if (priorValues) {
     const nextForm = root?.querySelector("#owner-manager-create-form");
@@ -682,6 +690,17 @@ export function initOwnerFeature(feature) {
   root.innerHTML =
     '<div class="dashboard-panel"><p class="dashboard-empty">Loading live owner data...</p></div>';
   if (feature === "owner-managers") {
+    managerActivityPage = 1;
+    root.addEventListener("click", (event) => {
+      const pageButton = event.target.closest("[data-manager-activity-page]");
+      if (!pageButton || pageButton.disabled) return;
+      const createForm = root.querySelector("#owner-manager-create-form");
+      const priorValues = createForm
+        ? Object.fromEntries(new FormData(createForm).entries())
+        : null;
+      managerActivityPage = Number(pageButton.dataset.managerActivityPage) || 1;
+      renderManagers(priorValues);
+    });
     root.addEventListener("click", (event) => {
       const toggle = event.target.closest(".owner-manager-password-toggle");
       if (!toggle) return;
@@ -795,6 +814,7 @@ export function initOwnerFeature(feature) {
               : "Manager account deleted.",
             classes: "green rounded",
           });
+        return true;
       } catch (error) {
         console.error("Unable to manage manager account:", error);
         if (typeof M !== "undefined")
@@ -802,6 +822,7 @@ export function initOwnerFeature(feature) {
             html: error.message || "Unable to manage this manager account.",
             classes: "red rounded",
           });
+        return false;
       } finally {
         button.disabled = false;
       }
@@ -832,11 +853,21 @@ export function initOwnerFeature(feature) {
         const confirmButton = document.getElementById(
           "owner-manager-password-confirm",
         );
+        if (!confirmButton || confirmButton.disabled) return;
         confirmButton.disabled = true;
-        await submitManagerAction(button, true, password);
-        confirmButton.disabled = false;
-        passwordModal?.close();
-        if (passwordInput) passwordInput.value = "";
+        confirmButton.setAttribute("aria-busy", "true");
+        confirmButton.classList.add("is-loading");
+        try {
+          const saved = await submitManagerAction(button, true, password);
+          if (saved) {
+            passwordModal?.close();
+            if (passwordInput) passwordInput.value = "";
+          }
+        } finally {
+          confirmButton.disabled = false;
+          confirmButton.setAttribute("aria-busy", "false");
+          confirmButton.classList.remove("is-loading");
+        }
       });
     document
       .getElementById("owner-manager-delete-confirm")
