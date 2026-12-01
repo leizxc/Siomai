@@ -912,11 +912,16 @@ html.dark .owner-manager-password-details strong { color: #f3f4f6; }
 #owner-manager-password-confirm.is-loading .owner-manager-save-progress { display: inline-flex; }
 .owner-manager-save-spinner { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: owner-manager-spin .7s linear infinite; }
 @keyframes owner-manager-spin { to { transform: rotate(360deg); } }
-.owner-manager-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 12px 0 24px; padding: 12px 16px; color: var(--text-muted, #667085); font-size: .9rem; }
+.owner-manager-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 12px -18px -18px; padding: 12px 18px; border-top: 1px solid var(--border, #e2e8f0); border-radius: 0 0 8px 8px; background: transparent; color: var(--text-secondary, #667085); font-size: .9rem; }
 .owner-manager-pagination > div { display: flex; align-items: center; gap: 12px; }
-.owner-manager-pagination button { min-width: 36px; height: 36px; border: 1px solid var(--border-color, #d0d5dd); border-radius: 8px; background: var(--surface, #fff); color: var(--text-primary, #263238); font-size: 1.3rem; cursor: pointer; }
-.owner-manager-pagination button:disabled { opacity: .45; cursor: default; }
-html.dark .owner-manager-pagination button { background: #20242b; color: #f3f4f6; border-color: #3b414b; }
+.owner-manager-pagination button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; border: 1px solid var(--border, #d0d5dd); border-radius: 6px; background: var(--bg-card, #fff); color: var(--text-primary, #263238); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.owner-manager-pagination button:disabled { opacity: .5; cursor: default; }
+html.dark .owner-manager-pagination { background: transparent; color: #a3a3a3; border-color: #262626; }
+html.dark .owner-manager-pagination button { background: #141414; color: #f5f5f5; border-color: #333; }
+@media (max-width: 600px) {
+  .owner-manager-pagination { align-items: flex-start; flex-direction: column; gap: 10px; margin: 12px -14px -14px; padding: 12px 14px; }
+  .owner-manager-pagination > div { align-self: stretch; justify-content: space-between; }
+}
 .owner-manager-edit-modal .modal-content { display: flex; flex-direction: column; padding: 20px 16px 24px; }
 .owner-manager-edit-modal .modal-content h4 { margin-bottom: 8px; color: #263238; font-size: 1.3rem; }
 .owner-manager-edit-label { display: block; margin: 10px 0 4px; color: #667085; font-size: .78rem; font-weight: 600; }

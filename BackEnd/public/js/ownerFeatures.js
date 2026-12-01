@@ -114,11 +114,11 @@ function kpis(items) {
     .join("")}</div>`;
 }
 
-function tableCard(title, headers, rows, emptyMessage) {
+function tableCard(title, headers, rows, emptyMessage, footer = "") {
   const body = rows.length
     ? rows.join("")
     : `<tr><td colspan="${headers.length}" class="owner-feature-empty">${emptyMessage}</td></tr>`;
-  return `<section class="dashboard-panel owner-feature-table-card"><div class="panel-header"><h3>${title}</h3><span class="owner-live-indicator"><i></i>Live</span></div><div class="table-container"><table class="striped responsive-table data-table"><thead><tr>${headers.map((item) => `<th>${item}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></section>`;
+  return `<section class="dashboard-panel owner-feature-table-card"><div class="panel-header"><h3>${title}</h3><span class="owner-live-indicator"><i></i>Live</span></div><div class="table-container"><table class="striped responsive-table data-table"><thead><tr>${headers.map((item) => `<th>${item}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>${footer}</section>`;
 }
 
 function filteredOrders({ paidOnly = false } = {}) {
@@ -574,6 +574,9 @@ function renderManagers() {
       (item) =>
         `<tr><td>${esc(asDate(item.updatedAt || item.createdAt)?.toLocaleString("en-PH") || "—")}</td><td>${esc(item.title || item.type || "Manager update")}</td><td>${esc(item.message || "—")}</td><td>${statusBadge(item.read ? "Read" : "Unread")}</td></tr>`,
     );
+  const activityPagination = alerts.length > MANAGER_ACTIVITY_PAGE_SIZE
+    ? `<nav class="owner-manager-pagination" aria-label="Manager activity pages"><span>Showing ${activityStart + 1}–${Math.min(activityStart + MANAGER_ACTIVITY_PAGE_SIZE, alerts.length)} of ${alerts.length}</span><div><button type="button" data-manager-activity-page="${managerActivityPage - 1}" ${managerActivityPage === 1 ? "disabled" : ""} aria-label="Previous page">‹</button><span>Page ${managerActivityPage} of ${activityPageCount}</span><button type="button" data-manager-activity-page="${managerActivityPage + 1}" ${managerActivityPage === activityPageCount ? "disabled" : ""} aria-label="Next page">›</button></div></nav>`
+    : "";
   shell(
     "Manager Management",
     "Review manager accounts and their latest operational updates.",
@@ -609,7 +612,7 @@ function renderManagers() {
         <label>Password<div class="owner-manager-password-field"><input name="password" type="password" autocomplete="new-password" placeholder="Create a password" required minlength="6"><button class="owner-manager-password-toggle" type="button" aria-label="Show password" aria-pressed="false"><i class="material-icons" aria-hidden="true">visibility</i></button></div></label>
         <div class="owner-manager-form-actions"><button class="btn account-create-button" type="submit" aria-busy="false"><span class="account-submit-label"><i class="material-icons" aria-hidden="true">add</i>CREATE MANAGER</span><span class="account-submit-progress"><span class="account-loading-spinner" aria-hidden="true"></span>Adding...</span></button></div>
       </form>
-    </section>${tableCard("Manager accounts", ["Manager", "Email", "Username", "Status", "Actions"], managerRows, "No manager accounts were found in employee records.")}${tableCard("Manager activity", ["Updated", "Type", "Details", "Status"], alertRows, "No manager updates found.")}${alerts.length > MANAGER_ACTIVITY_PAGE_SIZE ? `<nav class="owner-manager-pagination" aria-label="Manager activity pages"><span>Showing ${activityStart + 1}–${Math.min(activityStart + MANAGER_ACTIVITY_PAGE_SIZE, alerts.length)} of ${alerts.length}</span><div><button type="button" data-manager-activity-page="${managerActivityPage - 1}" ${managerActivityPage === 1 ? "disabled" : ""} aria-label="Previous page">‹</button><span>Page ${managerActivityPage} of ${activityPageCount}</span><button type="button" data-manager-activity-page="${managerActivityPage + 1}" ${managerActivityPage === activityPageCount ? "disabled" : ""} aria-label="Next page">›</button></div></nav>` : ""}`,
+    </section>${tableCard("Manager accounts", ["Manager", "Email", "Username", "Status", "Actions"], managerRows, "No manager accounts were found in employee records.")}${tableCard("Manager activity", ["Updated", "Type", "Details", "Status"], alertRows, "No manager updates found.", activityPagination)}`,
   );
   if (priorValues) {
     const nextForm = root?.querySelector("#owner-manager-create-form");
